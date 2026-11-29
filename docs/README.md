@@ -8,6 +8,9 @@
 | Science: Lennard-Jones reference   | [`science/lennard-jones-reference.md`](science/lennard-jones-reference.md)         |
 | Science: Stillinger–Weber silicon  | [`science/stillinger-weber-silicon.md`](science/stillinger-weber-silicon.md)       |
 | Science: powder XRD                | [`science/xrd.md`](science/xrd.md)                                                 |
+| Science: Miller-index slabs        | [`science/surfaces.md`](science/surfaces.md)                                       |
+| Science: cubic elastic constants   | [`science/elastic.md`](science/elastic.md)                                         |
+| Science: lattice-metric symmetry   | [`science/symmetry.md`](science/symmetry.md)                                       |
 | Science: 1D heat equation          | [`science/heat-equation-reference.md`](science/heat-equation-reference.md)         |
 | Science: fidelity labels           | [`science/fidelity-levels.md`](science/fidelity-levels.md)                         |
 | Science: units and conventions     | [`science/units-and-conventions.md`](science/units-and-conventions.md)             |
@@ -20,9 +23,13 @@
 | Tutorial                           | [`tutorials/first-calculation.md`](tutorials/first-calculation.md)                 |
 | CLI tutorial                       | [`tutorials/cli.md`](tutorials/cli.md)                                             |
 | OPTIMADE import tutorial           | [`tutorials/optimade.md`](tutorials/optimade.md)                                   |
+| RO-Crate 1.3 export tutorial       | [`tutorials/ro-crate.md`](tutorials/ro-crate.md)                                   |
+| Engines: uMLIP adapter boundary    | [`engines/umlip-adapter.md`](engines/umlip-adapter.md)                             |
+| Research: uMLIP 2026               | [`research/umlip-2026.md`](research/umlip-2026.md)                                 |
 | Research baseline and verification | [`research/baseline.md`](research/baseline.md)                                     |
 | v0.2.0 release plan and evidence   | [`plan/2026-11-03-v0.2.0-long-horizon.md`](plan/2026-11-03-v0.2.0-long-horizon.md) |
 | v0.3.0 release plan and evidence   | [`plan/2026-11-04-v0.3.0-frontier.md`](plan/2026-11-04-v0.3.0-frontier.md)         |
+| v0.4.0 continuation and handoff    | [`plan/2026-11-29-v0.4.0-continuation.md`](plan/2026-11-29-v0.4.0-continuation.md) |
 
 ## Architecture decision records
 

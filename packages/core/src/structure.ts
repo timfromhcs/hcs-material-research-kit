@@ -145,6 +145,8 @@ function roundAmounts(amounts: Record<string, number>): Record<string, number> {
 /** Divides all amounts by their greatest common divisor when they are integers. */
 function reduceAmounts(amounts: Record<string, number>): Record<string, number> {
   const values = Object.values(amounts);
+  // An empty site set has no common divisor to reduce by; return it unchanged.
+  if (values.length === 0) return amounts;
   const integers = values.map((v) => Math.round(v));
   const isInteger = values.every((v, i) => Math.abs(v - integers[i]!) < 1e-6);
   if (!isInteger) return amounts;

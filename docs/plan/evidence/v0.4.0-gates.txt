@@ -1,0 +1,34 @@
+v0.4.0 verification evidence
+============================
+Date: 2026-11-29
+Commit under test: release commit on kilo/focused-port-yj3 (see git log; merged to main below)
+Environment: Linux container, Node 24.22.1, npm 11.19.1, Rust 1.96.0,
+             Python 3.13 (project venv), Playwright Chromium headless 156 via PW_CHANNEL=chromium.
+
+Command: export PATH="$HOME/.cargo/bin:$PATH"; PW_CHANNEL=chromium npm run verify:full
+Result: EXIT 0
+
+Detailed gate results (from the full command output):
+- fmt:check ................ "All matched files use Prettier code style!"
+- pretypecheck/build:packages + typecheck ... all workspaces passed
+- test ..................... 21 files, 208 tests passed in ~31 s
+                             (17 core/CLI/WASM/WebGPU files before; new: slab 14, elastic 6,
+                              symmetry 8, rocrate 7; CLI 12 incl. 4 new commands)
+- test:rust ................ 5 hcs-compute-core + 3 hcs-compute-wasm tests passed
+- build .................... @hcs-materials/web built with Vite 8.3.5 in ~0.8 s
+                             dist: index 415 kB, three 559 kB, worker 236 kB, wasm 57.8 kB
+- test:e2e ................. 10 passed in 57.4 s against the production bundle
+                             (Chromium headless, not the Windows Chrome 144 run of v0.3.0)
+                             mobile overflow diagnostic: scrollWidth 390 = clientWidth 390, no offenders
+- test:python .............. 53 passed in 2.32 s
+
+Additional command: npm audit --audit-level=high
+Result: found 0 vulnerabilities
+
+NOT RUN for this commit:
+- GitHub Actions CI (no push credentials; gh auth status reports an invalid GH_TOKEN).
+- Desktop Tauri bundle creation/installation (no Windows runner in this Linux container).
+- Vercel production deployment (account quota and no deployment performed here).
+- Firefox/Safari E2E, external RO-Crate validator, uMLIP model evaluation.
+
+The v0.3.0 CI links in STATUS.md belong to release v0.3.0 and are not evidence for v0.4.0.

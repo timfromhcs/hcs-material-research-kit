@@ -148,6 +148,46 @@ export const fr: Record<TranslationKey, string> = {
     "Les liaisons sont tracées à partir des rayons covalents comme aide visuelle. Ce n'est pas une affirmation sur la liaison électronique.",
   "studio.newStructureName": "Nom de la structure",
 
+  "studio.slab": "Construction de slab",
+  "studio.slabSubtitle": "Géométrie de surface idéale, non reconstruite.",
+  "studio.slabHint":
+    "Seules les mailles orthogonales et les plans de faible indice (h, k, l de −1 à 1) sont pris en charge. Le résultat est une géométrie idéale non reconstruite, et non un calcul d'énergie de surface.",
+  "studio.slabMiller": "Indice de Miller",
+  "studio.slabLayers": "Couches (espacements d)",
+  "studio.slabVacuum": "Vide",
+  "studio.slabBuild": "Construire le slab",
+  "studio.slabBuilt": "Slab ajouté",
+  "studio.slabInvalidMiller":
+    "Les indices de Miller doivent être des entiers de −1 à 1 et ne pas tous être nuls.",
+  "studio.slabInvalidLayers": "Le nombre de couches doit être un entier compris entre 1 et 20.",
+  "studio.slabInvalidVacuum":
+    "L'épaisseur du vide doit être supérieure à 0 et au plus égale à 100 Å.",
+
+  "studio.symmetry": "Symétrie du réseau (métrique seule)",
+  "studio.symmetrySubtitle": "Analyse en lecture seule de la maille courante.",
+  "studio.symmetryCrystalSystem": "Système cristallin",
+  "studio.symmetryCentering": "Candidats de centrage",
+  "studio.symmetryVolume": "Volume conv. → réduit",
+  "studio.symmetryMethod": "Méthode",
+  "studio.symmetryLimitations": "Limites",
+  "studio.symmetryNote": "Remarque : métrique uniquement, pas de détection de groupe d'espace.",
+  "studio.symmetryAddPrimitive": "Ajouter la maille primitive",
+  "studio.symmetryAdded": "Maille primitive ajoutée",
+  "studio.symmetryUnavailable": "Analyse de symétrie indisponible :",
+
+  "studio.elastic": "Constantes élastiques cubiques",
+  "studio.elasticSubtitle":
+    "Vérification sur la maille de référence, pas une prédiction de matériau.",
+  "studio.elasticModel": "Modèle",
+  "studio.elasticDelta": "Déformation δ",
+  "studio.elasticCompute": "Calculer les constantes",
+  "studio.elasticK": "Module de compressibilité K",
+  "studio.elasticSymmetry": "Contrôle de symétrie",
+  "studio.elasticBornStable": "Stabilité de Born",
+  "studio.elasticLimitations": "Limites et hypothèses",
+  "studio.elasticHint":
+    "Uniquement la géométrie de référence cubique, différences finies classiques, pas de valeurs expérimentales.",
+
   "workbench.title": "Établi de simulation",
   "workbench.lead":
     "Exécutez des calculs de référence documentés dans un Web Worker. Les résultats incluent convergence, limites et provenance.",

@@ -1,12 +1,16 @@
 import { useMemo, useRef, useState } from "react";
 import {
   addAtom,
+  analyzeLatticeSymmetry,
+  computeCubicElasticConstants,
   computeXrdPattern,
   createCrystal,
   createVacancy,
   CU_KA1_ANGSTROM,
+  ElasticError,
   exportStructure,
   importStructure,
+  makeSlab,
   makeSupercell,
   measureSites,
   prototypeInfo,
@@ -14,6 +18,7 @@ import {
   substituteSpecies,
   xrdPeaksToCsv,
   type CrystalPrototype,
+  type ElasticResult,
   type Structure,
   type StructureFormat,
 } from "@hcs-materials/core";
@@ -49,6 +54,10 @@ const DEFAULT_LATTICE: Record<CrystalPrototype, number> = {
   wurtzite: 3.25,
 };
 
+type ElasticModelId = "lj.noble-gases.v1" | "sw.silicon.v1";
+
+const ELASTIC_MODELS: ElasticModelId[] = ["lj.noble-gases.v1", "sw.silicon.v1"];
+
 export function StructureStudio(): JSX.Element {
   const { t } = useI18n();
   const workspace = useWorkspace();
@@ -71,6 +80,27 @@ export function StructureStudio(): JSX.Element {
   const [wavelength, setWavelength] = useState(CU_KA1_ANGSTROM);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [slabMiller, setSlabMiller] = useState<[number, number, number]>([1, 0, 0]);
+  const [slabLayers, setSlabLayers] = useState(2);
+  const [slabVacuum, setSlabVacuum] = useState(10);
+  const [slabError, setSlabError] = useState<{ structureId: string; text: string } | null>(null);
+  const [elasticModel, setElasticModel] = useState<ElasticModelId>("lj.noble-gases.v1");
+  const [elasticDelta, setElasticDelta] = useState(0.001);
+  const [elastic, setElastic] = useState<{ structureId: string; result: ElasticResult } | null>(
+    null,
+  );
+  const [elasticError, setElasticError] = useState<{ structureId: string; text: string } | null>(
+    null,
+  );
+
+  const symmetry = useMemo(() => {
+    if (!current) return null;
+    try {
+      return { report: analyzeLatticeSymmetry(current), error: null };
+    } catch (error) {
+      return { report: null, error: error instanceof Error ? error.message : String(error) };
+    }
+  }, [current]);
 
   const measurement = useMemo(() => {
     if (!current || selected.length < 2) return null;
@@ -166,6 +196,73 @@ export function StructureStudio(): JSX.Element {
     }
   };
 
+  const handleBuildSlab = (): void => {
+    if (!current) return;
+    try {
+      const miller = slabMiller.map((value) => Math.round(value)) as [number, number, number];
+      const layers = Math.round(slabLayers);
+      if (
+        miller.some((value) => !Number.isInteger(value) || value < -1 || value > 1) ||
+        miller.every((value) => value === 0)
+      ) {
+        throw new Error(t("studio.slabInvalidMiller"));
+      }
+      if (!Number.isInteger(layers) || layers < 1 || layers > 20) {
+        throw new Error(t("studio.slabInvalidLayers"));
+      }
+      if (!Number.isFinite(slabVacuum) || slabVacuum <= 0 || slabVacuum > 100) {
+        throw new Error(t("studio.slabInvalidVacuum"));
+      }
+      const slab = makeSlab(current, { miller, layers, vacuum: slabVacuum });
+      workspace.addStructure(slab);
+      setSelected([]);
+      setSlabError(null);
+      setNotice({
+        tone: "ok",
+        text: `${t("studio.slabBuilt")}: ${slab.sites.length} ${t("common.atoms")} · pbc=[${slab.pbc
+          .map((value) => (value ? "1" : "0"))
+          .join(",")}]`,
+      });
+    } catch (error) {
+      setSlabError({
+        structureId: current.structure_id,
+        text: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  const handleAddPrimitive = (): void => {
+    if (!symmetry?.report) return;
+    const primitive = symmetry.report.primitiveCell;
+    workspace.addStructure(primitive);
+    setSelected([]);
+    setNotice({
+      tone: "ok",
+      text: `${t("studio.symmetryAdded")}: ${primitive.sites.length} ${t("common.atoms")}`,
+    });
+  };
+
+  const handleComputeElastic = (): void => {
+    if (!current) return;
+    try {
+      const result = computeCubicElasticConstants(current, {
+        modelId: elasticModel,
+        delta: elasticDelta,
+      });
+      setElastic({ structureId: current.structure_id, result });
+      setElasticError(null);
+    } catch (error) {
+      const text =
+        error instanceof ElasticError
+          ? `[${error.code}] ${error.message}`
+          : error instanceof Error
+            ? error.message
+            : String(error);
+      setElastic(null);
+      setElasticError({ structureId: current.structure_id, text });
+    }
+  };
+
   const handleImport = async (file: File): Promise<void> => {
     try {
       const result = importStructure(await file.text(), file.name);
@@ -198,6 +295,17 @@ export function StructureStudio(): JSX.Element {
     if (parsed.some((value) => !Number.isFinite(value))) throw new Error(t("studio.addPosition"));
     return parsed;
   };
+
+  // Results belong to the structure they were computed for; a different active
+  // structure must not silently inherit an earlier slab error or elastic result.
+  const activeSlabError =
+    current && slabError && slabError.structureId === current.structure_id ? slabError.text : null;
+  const activeElastic =
+    current && elastic && elastic.structureId === current.structure_id ? elastic.result : null;
+  const activeElasticError =
+    current && elasticError && elasticError.structureId === current.structure_id
+      ? elasticError.text
+      : null;
 
   return (
     <div className="stack">
@@ -560,6 +668,212 @@ export function StructureStudio(): JSX.Element {
                     <p className="tiny muted">{xrd.pattern.method}</p>
                   </div>
                 )}
+              </Panel>
+
+              <Panel title={t("studio.slab")} subtitle={t("studio.slabSubtitle")}>
+                <div className="stack" style={{ gap: 12 }}>
+                  <div className="grid-3">
+                    {(["h", "k", "l"] as const).map((axis, index) => (
+                      <Field
+                        key={axis}
+                        label={`${t("studio.slabMiller")} ${axis}`}
+                        htmlFor={`slab-${axis}`}
+                      >
+                        <NumberInput
+                          id={`slab-${axis}`}
+                          min={-1}
+                          max={1}
+                          step={1}
+                          value={slabMiller[index]!}
+                          onChange={(value) => {
+                            const next = [...slabMiller] as [number, number, number];
+                            next[index] = Math.round(value);
+                            setSlabMiller(next);
+                          }}
+                        />
+                      </Field>
+                    ))}
+                  </div>
+                  <div className="grid-2">
+                    <Field label={t("studio.slabLayers")} htmlFor="slab-layers">
+                      <NumberInput
+                        id="slab-layers"
+                        min={1}
+                        max={20}
+                        step={1}
+                        value={slabLayers}
+                        onChange={(value) => setSlabLayers(Math.round(value))}
+                      />
+                    </Field>
+                    <Field label={`${t("studio.slabVacuum")} (Å)`} htmlFor="slab-vacuum">
+                      <NumberInput
+                        id="slab-vacuum"
+                        min={0.1}
+                        max={100}
+                        step={1}
+                        value={slabVacuum}
+                        onChange={setSlabVacuum}
+                      />
+                    </Field>
+                  </div>
+                  <div className="row">
+                    <Button size="sm" onClick={handleBuildSlab}>
+                      {t("studio.slabBuild")}
+                    </Button>
+                    <span className="tiny muted mono">
+                      ({slabMiller.join(" ")}) · {slabLayers} · {formatNumber(slabVacuum, 2)} Å
+                    </span>
+                  </div>
+                  {activeSlabError && <Callout tone="error">{activeSlabError}</Callout>}
+                  <p className="tiny muted">{t("studio.slabHint")}</p>
+                </div>
+              </Panel>
+
+              <Panel title={t("studio.symmetry")} subtitle={t("studio.symmetrySubtitle")}>
+                {symmetry?.report ? (
+                  <div className="stack" style={{ gap: 12 }}>
+                    <div className="grid-3">
+                      <Stat
+                        label={t("studio.symmetryCrystalSystem")}
+                        value={symmetry.report.crystalSystem}
+                      />
+                      <Stat
+                        label={t("studio.symmetryCentering")}
+                        value={symmetry.report.centeringCandidates.join(", ") || t("common.none")}
+                      />
+                      <Stat
+                        label={t("studio.symmetryVolume")}
+                        value={`${formatNumber(symmetry.report.conventionalVolumeAngstrom3, 3)} → ${formatNumber(symmetry.report.reducedVolumeAngstrom3, 3)}`}
+                        unit="Å³"
+                      />
+                    </div>
+                    <p className="tiny muted mono">
+                      {t("studio.symmetryMethod")}: {symmetry.report.method}
+                    </p>
+                    <div>
+                      <p className="small secondary">{t("studio.symmetryLimitations")}</p>
+                      <ul
+                        className="list"
+                        style={{ gap: 6, listStyle: "none", padding: 0, margin: 0 }}
+                      >
+                        {symmetry.report.limitations.length === 0 ? (
+                          <li className="small muted">{t("common.none")}</li>
+                        ) : (
+                          symmetry.report.limitations.map((limitation, index) => (
+                            <li key={index} className="small muted">
+                              {limitation}
+                            </li>
+                          ))
+                        )}
+                      </ul>
+                    </div>
+                    <Callout tone="info">{t("studio.symmetryNote")}</Callout>
+                    <div className="row">
+                      <Button size="sm" onClick={handleAddPrimitive}>
+                        {t("studio.symmetryAddPrimitive")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Callout tone="error">
+                    {t("studio.symmetryUnavailable")} {symmetry?.error}
+                  </Callout>
+                )}
+              </Panel>
+
+              <Panel title={t("studio.elastic")} subtitle={t("studio.elasticSubtitle")}>
+                <div className="stack" style={{ gap: 12 }}>
+                  <div className="grid-2">
+                    <Field label={t("studio.elasticModel")} htmlFor="elastic-model">
+                      <select
+                        id="elastic-model"
+                        className="select"
+                        value={elasticModel}
+                        onChange={(event) => setElasticModel(event.target.value as ElasticModelId)}
+                      >
+                        {ELASTIC_MODELS.map((id) => (
+                          <option key={id} value={id}>
+                            {id}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={t("studio.elasticDelta")} htmlFor="elastic-delta">
+                      <NumberInput
+                        id="elastic-delta"
+                        min={0.00001}
+                        max={0.01}
+                        step={0.0001}
+                        value={elasticDelta}
+                        onChange={setElasticDelta}
+                      />
+                    </Field>
+                  </div>
+                  <div className="row">
+                    <Button size="sm" onClick={handleComputeElastic}>
+                      {t("studio.elasticCompute")}
+                    </Button>
+                  </div>
+                  {activeElasticError && <Callout tone="error">{activeElasticError}</Callout>}
+                  {activeElastic && (
+                    <div className="stack" style={{ gap: 12 }}>
+                      <div className="grid-2">
+                        <Stat
+                          label="C11"
+                          value={formatNumber(activeElastic.c11GPa, 4)}
+                          unit="GPa"
+                        />
+                        <Stat
+                          label="C12"
+                          value={formatNumber(activeElastic.c12GPa, 4)}
+                          unit="GPa"
+                        />
+                        <Stat
+                          label="C44"
+                          value={formatNumber(activeElastic.c44GPa, 4)}
+                          unit="GPa"
+                        />
+                        <Stat
+                          label={t("studio.elasticK")}
+                          value={formatNumber(activeElastic.bulkModulusGPa, 4)}
+                          unit="GPa"
+                        />
+                      </div>
+                      <div className="row">
+                        <Badge tone={activeElastic.validation.symmetry ? "ok" : "err"}>
+                          {t("studio.elasticSymmetry")}:{" "}
+                          {activeElastic.validation.symmetry ? t("common.yes") : t("common.no")}
+                        </Badge>
+                        <Badge tone={activeElastic.validation.bornStable ? "ok" : "err"}>
+                          {t("studio.elasticBornStable")}:{" "}
+                          {activeElastic.validation.bornStable ? t("common.yes") : t("common.no")}
+                        </Badge>
+                      </div>
+                      <p className="tiny muted mono">
+                        {activeElastic.modelId} · δ = {activeElastic.delta} · E₀ ={" "}
+                        {formatNumber(activeElastic.energyEV, 4)} eV
+                      </p>
+                      <div>
+                        <p className="small secondary">{t("studio.elasticLimitations")}</p>
+                        <ul
+                          className="list"
+                          style={{ gap: 6, listStyle: "none", padding: 0, margin: 0 }}
+                        >
+                          {activeElastic.limitations.length === 0 ? (
+                            <li className="small muted">{t("common.none")}</li>
+                          ) : (
+                            activeElastic.limitations.map((limitation, index) => (
+                              <li key={index} className="small muted">
+                                {limitation}
+                              </li>
+                            ))
+                          )}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                  <p className="tiny muted">{t("studio.elasticHint")}</p>
+                </div>
               </Panel>
 
               <Panel title={t("studio.measurement")} subtitle={t("studio.measureHint")}>

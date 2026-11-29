@@ -351,3 +351,331 @@ function withDerived(structure: Structure, sites: Site[], note: string): Structu
   });
   return { ...next, composition: compositionOf(next.sites), validation: validateStructure(next) };
 }
+
+// ---------------------------------------------------------------------------
+// Miller-index slabs. Geometry only: an ideal, unreconstructed termination of a
+// bulk lattice. Imports are appended here so the builders above stay untouched.
+// ---------------------------------------------------------------------------
+import { cross, dot, inverse3, norm, normalize, scale, vecMat } from "./linalg.js";
+import { latticeVectorsAngstrom } from "./structure.js";
+
+export interface SlabRequest {
+  /** Integer Miller indices; each component is -1..1 and they are not all zero. */
+  miller: [number, number, number];
+  /** Number of bulk d-spacings included below the vacuum (1..20). */
+  layers: number;
+  /** Vacuum thickness in angstrom (0 < vacuum <= 100). */
+  vacuum: number;
+  /** Fractional offset along the surface normal in units of d (default 0). */
+  shift?: number;
+}
+
+const SLAB_MAX_ATOMS = 20_000;
+const SLAB_ORTHOGONALITY_TOLERANCE = 1e-6;
+
+function slabMillerList(miller: readonly number[]): string {
+  return `[${miller.join(", ")}]`;
+}
+
+function slabPlaneLabel(miller: readonly number[]): string {
+  return `(${miller.join("")})`;
+}
+
+function slabNoNegativeZero(value: number): number {
+  return Object.is(value, -0) ? 0 : value;
+}
+
+interface SlabCandidate {
+  template: Site;
+  species: string;
+  fractional: Vec3;
+  cartesian: Vec3;
+  normal: number;
+  order: number;
+}
+
+/**
+ * Builds an ideal slab of an orthogonal (non-hexagonal) bulk cell.
+ *
+ * The in-plane cell is the smallest integer surface cell (the two shortest
+ * independent bulk translations satisfying h*p + k*q + l*r = 0). The third
+ * vector is d*layers + vacuum along the unit normal (h/a, k/b, l/c), where d
+ * is the Miller interplanar spacing. Only the two in-plane directions remain
+ * periodic; atoms are selected by their cartesian normal coordinate and their
+ * fractional coordinates are re-derived from the new cell.
+ */
+export function makeSlab(structure: Structure, request: SlabRequest): Structure {
+  const miller = request?.miller;
+  if (!Array.isArray(miller) || miller.length !== 3) {
+    throw new Error(
+      `makeSlab: Miller index ${JSON.stringify(miller)} must be three integers in -1..1`,
+    );
+  }
+  const indices: Vec3 = [miller[0]!, miller[1]!, miller[2]!];
+  if (!indices.every((value) => Number.isInteger(value))) {
+    throw new Error(
+      `makeSlab: Miller index ${slabMillerList(indices)} must contain integers only, got ${JSON.stringify(miller)}`,
+    );
+  }
+  if (indices.some((value) => Math.abs(value) > 1)) {
+    throw new Error(
+      `makeSlab: Miller index ${slabMillerList(indices)} has a component outside -1..1; ` +
+        `only low-index planes are supported`,
+    );
+  }
+  if (indices.every((value) => value === 0)) {
+    throw new Error(`makeSlab: Miller index ${slabMillerList(indices)} must not be all zero`);
+  }
+  const [h, k, l] = indices;
+
+  const layers = request.layers;
+  if (!Number.isInteger(layers) || layers < 1 || layers > 20) {
+    throw new Error(`makeSlab: layers ${layers} must be an integer between 1 and 20`);
+  }
+  const vacuum = request.vacuum;
+  if (!Number.isFinite(vacuum) || vacuum <= 0 || vacuum > 100) {
+    throw new Error(`makeSlab: vacuum ${vacuum} must be finite, > 0 and <= 100 angstrom`);
+  }
+  const shift = request.shift ?? 0;
+  if (!Number.isFinite(shift)) {
+    throw new Error(`makeSlab: shift ${shift} must be a finite number`);
+  }
+  if (!Array.isArray(structure?.pbc) || structure.pbc.some((periodic) => !periodic)) {
+    throw new Error(
+      `makeSlab: source structure '${structure?.structure_id}' must be periodic along all ` +
+        `three axes; got ${JSON.stringify(structure?.pbc)}`,
+    );
+  }
+
+  const bulk = latticeVectorsAngstrom(structure);
+  const [av, bv, cv] = bulk;
+  const la = norm(av);
+  const lb = norm(bv);
+  const lc = norm(cv);
+  if (!(la > 0 && lb > 0 && lc > 0)) {
+    throw new Error(
+      `makeSlab: lattice of '${structure.structure_id}' is degenerate; lengths ` +
+        `${[la, lb, lc].join(", ")}`,
+    );
+  }
+  const nonOrthogonal: Array<[string, number]> = [
+    ["a/b", Math.abs(dot(av, bv)) / (la * lb)] as [string, number],
+    ["a/c", Math.abs(dot(av, cv)) / (la * lc)] as [string, number],
+    ["b/c", Math.abs(dot(bv, cv)) / (lb * lc)] as [string, number],
+  ].filter((entry) => entry[1] > SLAB_ORTHOGONALITY_TOLERANCE);
+  if (nonOrthogonal.length > 0) {
+    throw new Error(
+      `makeSlab: hexagonal/non-orthogonal cells are not supported; pairs ` +
+        `${nonOrthogonal.map(([name, cos]) => `${name} cos=${cos.toFixed(6)}`).join(", ")} ` +
+        `exceed the ${SLAB_ORTHOGONALITY_TOLERANCE} orthogonality tolerance`,
+    );
+  }
+
+  // Reciprocal (surface normal) vector for an orthogonal cell: h*A/|A|² + ...
+  const reciprocal: Vec3 = [
+    (h / (la * la)) * av[0] + (k / (lb * lb)) * bv[0] + (l / (lc * lc)) * cv[0],
+    (h / (la * la)) * av[1] + (k / (lb * lb)) * bv[1] + (l / (lc * lc)) * cv[1],
+    (h / (la * la)) * av[2] + (k / (lb * lb)) * bv[2] + (l / (lc * lc)) * cv[2],
+  ];
+  const reciprocalLength = norm(reciprocal);
+  if (!(reciprocalLength > 1e-12)) {
+    throw new Error(
+      `makeSlab: reciprocal vector of Miller index ${slabMillerList(indices)} is zero`,
+    );
+  }
+  const unitNormal = normalize(reciprocal);
+  const spacing = 1 / reciprocalLength;
+
+  interface SurfaceVector {
+    triple: Vec3;
+    cartesian: Vec3;
+    length: number;
+  }
+  const inPlane: SurfaceVector[] = [];
+  const seen = new Set<string>();
+  for (let p = -2; p <= 2; p++) {
+    for (let q = -2; q <= 2; q++) {
+      for (let r = -2; r <= 2; r++) {
+        if (h * p + k * q + l * r !== 0 || (p === 0 && q === 0 && r === 0)) continue;
+        const first = p || q || r;
+        const sign = first < 0 ? -1 : 1;
+        const triple: Vec3 = [
+          slabNoNegativeZero(sign * p),
+          slabNoNegativeZero(sign * q),
+          slabNoNegativeZero(sign * r),
+        ];
+        const key = triple.join(",");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const cartesian = vecMat(triple, bulk);
+        inPlane.push({ triple, cartesian, length: norm(cartesian) });
+      }
+    }
+  }
+  inPlane.sort((a, b) => a.length - b.length || (a.triple.join(",") < b.triple.join(",") ? -1 : 1));
+  const first = inPlane[0];
+  if (!first) {
+    throw new Error(
+      `makeSlab: cannot construct an in-plane surface cell for Miller index ${slabMillerList(indices)}`,
+    );
+  }
+  const second = inPlane.find(
+    (candidate) => Math.abs(dot(cross(first.cartesian, candidate.cartesian), unitNormal)) > 1e-8,
+  );
+  if (!second) {
+    throw new Error(
+      `makeSlab: cannot construct a two-dimensional surface cell for Miller index ${slabMillerList(indices)}`,
+    );
+  }
+  const v1 = first.cartesian;
+  let v2 = second.cartesian;
+  let v2Triple = second.triple;
+  if (dot(cross(v1, v2), unitNormal) < 0) {
+    v2 = scale(v2, -1);
+    v2Triple = [
+      slabNoNegativeZero(-v2Triple[0]),
+      slabNoNegativeZero(-v2Triple[1]),
+      slabNoNegativeZero(-v2Triple[2]),
+    ];
+  }
+
+  // One bulk translation that advances the normal coordinate by exactly d.
+  let layerTriple: Vec3 | undefined;
+  for (let p = -1; p <= 1 && !layerTriple; p++) {
+    for (let q = -1; q <= 1 && !layerTriple; q++) {
+      for (let r = -1; r <= 1 && !layerTriple; r++) {
+        if (h * p + k * q + l * r === 1) layerTriple = [p, q, r];
+      }
+    }
+  }
+  if (!layerTriple) {
+    throw new Error(
+      `makeSlab: cannot find a bulk layer translation for Miller index ${slabMillerList(indices)}`,
+    );
+  }
+  const layerShift = vecMat(layerTriple, bulk);
+  // A unimodular basis means one in-plane representative covers every distinct
+  // lattice point; otherwise search a small patch and remove the duplicates.
+  const basisDet = det3([layerTriple, first.triple, v2Triple]);
+  const inPlaneRange = Math.abs(Math.round(basisDet)) === 1 ? 0 : 2;
+  if (inPlaneRange !== 0 && Math.abs(basisDet) < 1) {
+    throw new Error(
+      `makeSlab: surface basis for Miller index ${slabMillerList(indices)} is singular`,
+    );
+  }
+
+  const thickness = spacing * layers;
+  const normalLength = thickness + vacuum;
+  const surfaceCell: Mat3 = [v1, v2, scale(unitNormal, normalLength)];
+  if (!(Math.abs(det3(surfaceCell)) > 1e-8)) {
+    throw new Error(
+      `makeSlab: surface cell for Miller index ${slabMillerList(indices)} is degenerate`,
+    );
+  }
+  const inverseCell = inverse3(surfaceCell);
+  const shiftOffset = (shift - Math.floor(shift)) * spacing;
+
+  const candidates: SlabCandidate[] = [];
+  const minLayer = -5;
+  const maxLayer = layers + 5;
+  for (let siteIndex = 0; siteIndex < structure.sites.length; siteIndex++) {
+    const site = structure.sites[siteIndex]!;
+    const bulkFractional = site.fractional_position.map((value) =>
+      slabNoNegativeZero(value - Math.floor(value)),
+    ) as Vec3;
+    const base = vecMat(bulkFractional, bulk);
+    for (let n = minLayer; n <= maxLayer; n++) {
+      const along: Vec3 = [
+        base[0] + n * layerShift[0],
+        base[1] + n * layerShift[1],
+        base[2] + n * layerShift[2],
+      ];
+      const normal = dot(along, unitNormal) + shiftOffset;
+      if (normal < -1e-9 || normal >= thickness - 1e-9) continue;
+      for (let i = -inPlaneRange; i <= inPlaneRange; i++) {
+        for (let j = -inPlaneRange; j <= inPlaneRange; j++) {
+          const cartesian: Vec3 = [
+            along[0] + i * v1[0] + j * v2[0],
+            along[1] + i * v1[1] + j * v2[1],
+            along[2] + i * v1[2] + j * v2[2],
+          ];
+          const fractionalRaw = vecMat(cartesian, inverseCell);
+          const fractional: Vec3 = [
+            slabNoNegativeZero(fractionalRaw[0] - Math.floor(fractionalRaw[0])),
+            slabNoNegativeZero(fractionalRaw[1] - Math.floor(fractionalRaw[1])),
+            Math.max(0, normal / normalLength),
+          ];
+          candidates.push({
+            template: site,
+            species: site.species,
+            fractional,
+            // Re-derive from the wrapped fractional coordinates: only the two
+            // periodic axes may wrap. The normal axis stays in [0, thickness).
+            cartesian: vecMat(fractional, surfaceCell),
+            normal,
+            order: siteIndex,
+          });
+        }
+      }
+    }
+  }
+  if (candidates.length > 200_000) {
+    throw new Error(
+      `makeSlab: Miller ${slabPlaneLabel(indices)} slab would contain more than ` +
+        `${SLAB_MAX_ATOMS} atoms; the current O(N²) reference kernels support at most 20000`,
+    );
+  }
+
+  const unique: SlabCandidate[] = [];
+  const positions = new Set<string>();
+  for (const candidate of candidates) {
+    const key = candidate.cartesian.map((x) => Math.round(x * 1e6)).join(",");
+    if (positions.has(key)) continue;
+    positions.add(key);
+    unique.push(candidate);
+  }
+  if (unique.length === 0) {
+    throw new Error(
+      `makeSlab: Miller ${slabMillerList(indices)} slab contains no atoms; reduce shift or increase layers`,
+    );
+  }
+  if (unique.length > SLAB_MAX_ATOMS) {
+    throw new Error(
+      `makeSlab: Miller ${slabPlaneLabel(indices)} slab with ${layers} layers would contain ` +
+        `${unique.length} atoms; the current O(N²) reference kernels support at most 20000`,
+    );
+  }
+  unique.sort(
+    (a, b) =>
+      a.normal - b.normal ||
+      a.fractional[0] - b.fractional[0] ||
+      a.fractional[1] - b.fractional[1] ||
+      (a.species < b.species ? -1 : a.species > b.species ? 1 : 0) ||
+      a.order - b.order,
+  );
+  const sites: Site[] = unique.map((candidate, index) => ({
+    ...candidate.template,
+    label: `${candidate.species}${index + 1}`,
+    fractional_position: candidate.fractional,
+    cartesian_position: undefined,
+  }));
+
+  const notes =
+    `Miller ${slabPlaneLabel(indices)} slab (h=${h}, k=${k}, l=${l}), layers=${layers}, ` +
+    `vacuum=${vacuum} Å, d=${spacing.toFixed(6)} Å, ` +
+    `surface cell ${norm(v1).toFixed(4)} x ${norm(v2).toFixed(4)} Å, ` +
+    `normal length=${normalLength.toFixed(6)} Å; generated from ${structure.structure_id}`;
+  const slab: Structure = {
+    schema_version: SCHEMA_VERSION,
+    structure_id: newStructureId(),
+    display_name: `${structure.display_name ?? structure.structure_id} ${slabPlaneLabel(indices)} slab`,
+    length_unit: "angstrom",
+    lattice: { vectors: surfaceCell },
+    pbc: [true, true, false],
+    sites,
+    source: { format: "generated", notes },
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  return { ...slab, composition: compositionOf(slab.sites), validation: validateStructure(slab) };
+}

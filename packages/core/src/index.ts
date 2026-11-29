@@ -16,12 +16,15 @@ export * from "./engines.js";
 export * from "./capabilities.js";
 export * from "./report.js";
 export * from "./project.js";
+export * from "./symmetry.js";
+export * from "./rocrate.js";
 
 export * from "./io/index.js";
 export * from "./kernels/lj.js";
 export * from "./kernels/sw.js";
 export * from "./kernels/potential.js";
 export * from "./kernels/xrd.js";
+export * from "./kernels/elastic.js";
 export * from "./kernels/relax.js";
 export * from "./kernels/md.js";
 export * from "./kernels/analysis.js";

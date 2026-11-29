@@ -58,6 +58,63 @@ materials-data import and an agent transport that follows the 2026-07-28 specifi
 - The "NVE only" limitation text and the disabled model selector; both were replaced by real
   behaviour (NVT and engine/model selection).
 
+## [0.4.0] — 2026-11-29
+
+The geometry-and-interoperability release. It closes the two items that v0.3.0 explicitly
+deferred, adds a labeled symmetry report and a FAIR export, and corrects stale release metadata.
+
+### Added
+
+- **Miller-index slab builder** (`makeSlab`): ideal, unreconstructed slabs for orthogonal cells
+  and low-index planes `(100)/(010)/(001)/(110)/(101)/(011)/(111)` and their negatives.
+  Deterministic site ordering, `pbc = [true, true, false]`, an explicit vacuum gap, a 20 000-atom
+  guard and typed refusals for hexagonal/skewed cells and unsupported indices. Documented IO
+  round-trip behaviour in `docs/science/surfaces.md`. No surface energy or relaxation is claimed.
+- **Cubic elastic constants** (`computeCubicElasticConstants`): C11, C12, C44 and the isotropic
+  bulk modulus from central finite differences of the classical potential energy, with a
+  documented tensorial-shear convention, a symmetry cross-check, Born-stability flags and typed
+  refusals for non-cubic cells or bad requests. Not an experimental or ab-initio tensor.
+- **Lattice-metric symmetry report** (`analyzeLatticeSymmetry`): crystal-system classification
+  from lattice metrics, P/I/F/C centering candidates tested against species+positions, and a
+  primitive-cell reduction. Explicitly metric-only — no Wyckoff positions, no space-group symbol
+  or number; full detection remains gated on spglib.
+- **RO-Crate 1.3 export** (`createRoCrate`): JSON-LD metadata for a project with descriptor, root
+  `Dataset`, `hasPart` file entities, SHA-256 integrity digests (documented as an HCS extension),
+  provenance/model/OPTIMADE dataset entities and warnings for every omission. New
+  `hcs-sim rocrate --archive <file> --out <dir>` CLI command.
+- **CLI surfaces**: `hcs-sim slab`, `hcs-sim symmetry`, `hcs-sim elastic` and `hcs-sim rocrate`,
+  each with `--json` and non-zero exit codes on refusal.
+- Research notes for uMLIP families and a concrete native-only adapter boundary with mandatory
+  model cards and a typed unavailable state (`docs/research/umlip-2026.md`,
+  `docs/engines/umlip-adapter.md`). No ML potential is implemented or claimed.
+- A dated continuation/handoff plan for the next agents
+  (`docs/plan/2026-11-29-v0.4.0-continuation.md`).
+
+### Changed
+
+- Version 0.4.0 across npm workspaces, Python, Cargo, Tauri, `CORE_VERSION` and citation metadata.
+- `docs/tutorials/ro-crate.md`, `docs/science/surfaces.md`, `docs/science/elastic.md` and
+  `docs/science/symmetry.md` document the exact scope and non-goals of each new capability.
+
+### Fixed
+
+- `CITATION.cff` no longer cites version 0.2.0 and the 2026-11-03 release date.
+- `compositionOf([])` no longer throws on an empty site set; metric-symmetry analysis can report
+  a P-only result for empty or duplicated site sets without crashing.
+- Pre-release integration tests caught and fixed two defects in the new elastic kernel:
+  deformation matrices had zero instead of unit factors on untouched axes, and the shear matrix
+  omitted the identity term. Both are covered by regression tests.
+
+### Verification
+
+- `npm test`: 208 TypeScript tests in 21 files pass locally (was 169 in v0.3.0).
+- `npm run test:python`: 53 tests pass. `npm run test:rust`: 8 tests pass with Rust 1.96.
+- Browser E2E: 10/10 Playwright tests against the production bundle in headless Chromium
+  (`PW_CHANNEL=chromium`). `npm audit`: 0 vulnerabilities.
+- Full command output is in `docs/plan/evidence/v0.4.0-gates.txt`. CI, desktop bundles and a
+  Vercel deployment were **not** run for this commit; older CI links are labelled with their
+  release in `STATUS.md`.
+
 ## [Unreleased]
 
 ### Changed

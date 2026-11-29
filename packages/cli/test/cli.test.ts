@@ -6,8 +6,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   createCrystal,
+  createProjectMeta,
   makeSupercell,
   structureHash,
+  writeProjectArchive,
   type SimulationSpec,
 } from "@hcs-materials/core";
 
@@ -330,5 +332,73 @@ describe("hcs-sim CLI", () => {
     ]);
     expect(result.status).toBe(3);
     expect(result.stdout + result.stderr).toMatch(/does not match this structure/);
+  });
+
+  it("reports a lattice-metric symmetry summary without claiming a space group", () => {
+    const result = run(["symmetry", join(fixtures, "silicon.cif"), "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    const payload = JSON.parse(result.stdout);
+    expect(payload.method).toBe("lattice-metric");
+    expect(payload.crystalSystem).toBe("cubic");
+    expect(payload.centeringCandidates).toContain("F");
+    expect(payload.primitiveCell.sites).toBe(2);
+    expect(payload.limitations.join(" ")).toMatch(/space-group/);
+  });
+
+  it("computes cubic elastic constants from a named model", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hcs-cli-elastic-"));
+    const structurePath = join(dir, "ar.json");
+    writeFileSync(structurePath, JSON.stringify(argonCell()));
+    const result = run(["elastic", structurePath, "--model", "lj.noble-gases.v1", "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    const payload = JSON.parse(result.stdout);
+    for (const key of ["c11GPa", "c12GPa", "c44GPa", "bulkModulusGPa"]) {
+      expect(Number.isFinite(payload[key])).toBe(true);
+    }
+    expect(payload.modelId).toBe("lj.noble-gases.v1");
+  });
+
+  it("builds a Miller-index slab and writes it in the requested format", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hcs-cli-slab-"));
+    const out = join(dir, "slab.cif");
+    const result = run([
+      "slab",
+      join(fixtures, "silicon.cif"),
+      "--miller",
+      "1,0,0",
+      "--layers",
+      "2",
+      "--vacuum",
+      "10",
+      "--out",
+      out,
+      "--json",
+    ]);
+    expect(result.status, result.stderr).toBe(0);
+    const payload = JSON.parse(result.stdout);
+    expect(payload.pbc[2]).toBe(false);
+    expect(payload.atoms).toBeGreaterThan(0);
+    expect(existsSync(out)).toBe(true);
+    expect(readFileSync(out, "utf8")).toContain("Si");
+  });
+
+  it("exports an .hcsproj archive as an RO-Crate 1.3 metadata file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hcs-cli-crate-"));
+    const archivePath = join(dir, "project.hcsproj");
+    const structure = argonCell();
+    const bytes = writeProjectArchive({
+      project: createProjectMeta({ name: "CLI crate test" }),
+      structures: [structure],
+      jobs: [],
+    });
+    writeFileSync(archivePath, Buffer.from(bytes));
+    const out = join(dir, "crate");
+    const result = run(["rocrate", "--archive", archivePath, "--out", out, "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    const payload = JSON.parse(result.stdout);
+    expect(payload.files).toContain("ro-crate-metadata.json");
+    expect(payload.archive_checksums_verified).toBe(true);
+    const metadata = JSON.parse(readFileSync(join(out, "ro-crate-metadata.json"), "utf8"));
+    expect(metadata["@context"]).toBe("https://w3id.org/ro/crate/1.3/context");
   });
 });

@@ -144,6 +144,44 @@ export const en = {
     "Bonds are drawn from covalent radii as a visual aid. They are not a statement about electronic bonding.",
   "studio.newStructureName": "Structure name",
 
+  "studio.slab": "Slab builder",
+  "studio.slabSubtitle": "Ideal, unreconstructed surface geometry.",
+  "studio.slabHint":
+    "Only orthogonal cells and low-index planes (h, k, l from −1 to 1) are supported. The result is an ideal unreconstructed geometry, not a surface-energy calculation.",
+  "studio.slabMiller": "Miller index",
+  "studio.slabLayers": "Layers (d spacings)",
+  "studio.slabVacuum": "Vacuum",
+  "studio.slabBuild": "Build slab",
+  "studio.slabBuilt": "Slab added",
+  "studio.slabInvalidMiller":
+    "Miller indices must be integers from −1 to 1 and must not all be zero.",
+  "studio.slabInvalidLayers": "Layer count must be an integer from 1 to 20.",
+  "studio.slabInvalidVacuum": "Vacuum thickness must be greater than 0 and at most 100 Å.",
+
+  "studio.symmetry": "Lattice symmetry (metric only)",
+  "studio.symmetrySubtitle": "Read-only analysis of the current cell.",
+  "studio.symmetryCrystalSystem": "Crystal system",
+  "studio.symmetryCentering": "Centering candidates",
+  "studio.symmetryVolume": "Volume conv. → reduced",
+  "studio.symmetryMethod": "Method",
+  "studio.symmetryLimitations": "Limitations",
+  "studio.symmetryNote": "Note: metric only, not space-group detection.",
+  "studio.symmetryAddPrimitive": "Add primitive cell",
+  "studio.symmetryAdded": "Primitive cell added",
+  "studio.symmetryUnavailable": "Symmetry analysis unavailable:",
+
+  "studio.elastic": "Cubic elastic constants",
+  "studio.elasticSubtitle": "Reference-cell check, not a material prediction.",
+  "studio.elasticModel": "Model",
+  "studio.elasticDelta": "Strain δ",
+  "studio.elasticCompute": "Compute constants",
+  "studio.elasticK": "Bulk modulus K",
+  "studio.elasticSymmetry": "Symmetry check",
+  "studio.elasticBornStable": "Born stability",
+  "studio.elasticLimitations": "Limitations and assumptions",
+  "studio.elasticHint":
+    "Cubic reference geometry only, classical finite differences, not experimental.",
+
   "workbench.title": "Simulation Workbench",
   "workbench.lead":
     "Run documented reference calculations in a Web Worker. Results include convergence, limits and provenance.",

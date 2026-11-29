@@ -147,6 +147,44 @@ export const de: Record<TranslationKey, string> = {
     "Bindungen werden aus kovalenten Radien als visuelle Hilfe gezeichnet. Das ist keine Aussage über elektronische Bindung.",
   "studio.newStructureName": "Name der Struktur",
 
+  "studio.slab": "Slab bauen",
+  "studio.slabSubtitle": "Ideale, nicht rekonstruierte Oberflächengeometrie.",
+  "studio.slabHint":
+    "Nur orthogonale Zellen und niedrig indizierte Ebenen (h, k, l von −1 bis 1) werden unterstützt. Das Ergebnis ist eine ideale, nicht rekonstruierte Geometrie, keine Oberflächenenergie-Rechnung.",
+  "studio.slabMiller": "Miller-Index",
+  "studio.slabLayers": "Lagen (d-Abstände)",
+  "studio.slabVacuum": "Vakuum",
+  "studio.slabBuild": "Slab bauen",
+  "studio.slabBuilt": "Slab hinzugefügt",
+  "studio.slabInvalidMiller":
+    "Miller-Indizes müssen ganze Zahlen von −1 bis 1 sein und dürfen nicht alle null sein.",
+  "studio.slabInvalidLayers": "Die Anzahl der Lagen muss eine ganze Zahl zwischen 1 und 20 sein.",
+  "studio.slabInvalidVacuum": "Die Vakuumdicke muss größer als 0 und höchstens 100 Å sein.",
+
+  "studio.symmetry": "Gitter-Symmetrie (nur Metrik)",
+  "studio.symmetrySubtitle": "Schreibgeschützte Analyse der aktuellen Zelle.",
+  "studio.symmetryCrystalSystem": "Kristallsystem",
+  "studio.symmetryCentering": "Zentrierungskandidaten",
+  "studio.symmetryVolume": "Volumen konv. → primitiv",
+  "studio.symmetryMethod": "Methode",
+  "studio.symmetryLimitations": "Grenzen",
+  "studio.symmetryNote": "Hinweis: nur Metrik, keine Raumgruppenbestimmung.",
+  "studio.symmetryAddPrimitive": "Primitive Zelle hinzufügen",
+  "studio.symmetryAdded": "Primitive Zelle hinzugefügt",
+  "studio.symmetryUnavailable": "Symmetrieanalyse nicht verfügbar:",
+
+  "studio.elastic": "Kubische elastische Konstanten",
+  "studio.elasticSubtitle": "Prüfung an der Referenzzelle, keine Materialvorhersage.",
+  "studio.elasticModel": "Modell",
+  "studio.elasticDelta": "Dehnung δ",
+  "studio.elasticCompute": "Konstanten berechnen",
+  "studio.elasticK": "Kompressionsmodul K",
+  "studio.elasticSymmetry": "Symmetrieprüfung",
+  "studio.elasticBornStable": "Born-Stabilität",
+  "studio.elasticLimitations": "Grenzen und Annahmen",
+  "studio.elasticHint":
+    "Nur kubische Referenzgeometrie, klassische finite Differenzen, keine experimentellen Werte.",
+
   "workbench.title": "Simulationsbank",
   "workbench.lead":
     "Dokumentierte Referenzrechnungen in einem Web Worker. Ergebnisse enthalten Konvergenz, Grenzen und Herkunft.",

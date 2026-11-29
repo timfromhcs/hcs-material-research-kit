@@ -7,7 +7,7 @@ engines are optional extras, never base dependencies.
 
 from __future__ import annotations
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 PACKAGE_NAME = "hcs-materials"
 SCHEMA_VERSION = "1.0.0"
 

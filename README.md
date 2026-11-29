@@ -7,61 +7,54 @@ reproducible research record with provenance.
 > Made with love by **hcsmedia** and **timfromhcs**.
 
 **Repository:** https://github.com/timfromhcs/hcs-material-research-kit
-**Live studio:** https://hcs-material-research-kit.vercel.app
+**Live studio:** https://hcs-material-research-kit.vercel.app — serves the **v0.3.0** build; v0.4.0 is not deployed yet.
 
-[![tests](https://img.shields.io/badge/TypeScript%20tests-169%20passing-4fd6c4)](#verification)
-[![rust](https://img.shields.io/badge/Rust%20tests-9%20passing-4fd6c4)](#verification)
-[![python](https://img.shields.io/badge/Python%2FMCP-53%20passing-4fd6c4)](#verification)
-[![e2e](https://img.shields.io/badge/Playwright%20E2E-10%20passing-4fd6c4)](#verification)
-[![ci](https://github.com/timfromhcs/hcs-material-research-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/timfromhcs/hcs-material-research-kit/actions/workflows/ci.yml)
+| Gate           | Evidence             | Scope                                         |
+| -------------- | -------------------- | --------------------------------------------- |
+| TypeScript     | 208 tests / 21 files | local, v0.4.0                                 |
+| Rust           | 8 tests              | local, Rust 1.96, v0.4.0                      |
+| Python/MCP     | 53 tests             | local, Python 3.13, v0.4.0                    |
+| Playwright E2E | 10 tests             | last verified on the v0.3.0 production bundle |
+| CI             | see `STATUS.md`      | last executed runs are labelled v0.3.0        |
 
 ---
 
-## What this is (v0.3.0 "Frontier")
+## What this is (v0.4.0 "Geometry & FAIR")
 
-A working local-first workbench, not a mock-up and not a cloud service:
+A working local-first workbench, not a mock-up and not a cloud service. Every number carries its
+model, units, assumptions, limitations and backend. Unsupported functionality is refused with a
+typed reason rather than faked.
 
-| Capability                                                                 | State                            | Evidence                                                    |
-| -------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------- |
-| **Stillinger–Weber silicon** — two- and three-body classical potential     | Implemented                      | analytic forces vs numerical gradient, lattice scan, NVE    |
-| **Lennard-Jones noble gases** — energy, FIRE relaxation, MD, RDF           | Implemented                      | force-vs-gradient, energy conservation, RDF coordination 12 |
-| **NVE and Langevin NVT** — BAOAB splitting, bit-reproducible thermostat    | Implemented                      | target temperature, equipartition, bit-exact resume         |
-| **WebGPU kernel** — WGSL Lennard-Jones energy/forces                       | Implemented (single-point jobs)  | ΔE 2.83e-6 eV, ΔF 1.93e-7 eV/Å vs the f64 CPU kernel        |
-| **Powder XRD** — structure factor, 99 published form factors, multiplicity | Implemented                      | Si 111/220/311 at 28.44°/47.30°/56.12°, ZnO 002 at 34.42°   |
-| **Structure Studio** — prototypes, supercells, substitution, vacancies     | Implemented                      | E2E, unit tests, 3D viewer                                  |
-| **CIF / POSCAR / XYZ / extXYZ / HCS JSON** import and export               | Implemented (documented subsets) | round-trip fixtures, symmetry-operation expansion           |
-| **Distance/angle measurement** with periodic minimum images                | Implemented                      | unit tests + E2E                                            |
-| **MD checkpoint and restart** — `hcs-sim --resume`                         | Implemented                      | resumed run is bit-identical to a continuous run            |
-| **Job lifecycle, events, warnings, provenance**                            | Implemented                      | state-machine tests, job tests                              |
-| **`.hcsproj` archive** with checksums and path safety                      | Implemented                      | tamper/traversal tests (TS + Python)                        |
-| **Browser studio** — EN/DE/FR, dark/light, command palette, 390 px         | Implemented                      | Vite build, Playwright E2E                                  |
-| **Desktop app** — Tauri 2, Windows NSIS + MSI installers                   | Implemented (unsigned)           | built and launched locally; CI matrix for Linux/macOS       |
-| **WASM backend** — energy, relaxation, MD                                  | Implemented                      | 13 parity tests, E2E asserts backend                        |
-| **Rust CPU kernel** — cross-language parity                                | Implemented                      | 1e-10 eV agreement with TypeScript                          |
-| **Node CLI** (`hcs-sim`)                                                   | Implemented                      | 8 CLI tests                                                 |
-| **Python CLI** (`hcs-materials`)                                           | Implemented                      | 53 tests                                                    |
-| **OPTIMADE 1.3 import** — cached, rate-limited, provenance                 | Implemented (Python/desktop)     | live COD query, 10 tests                                    |
-| **MCP server** — stdio + loopback Streamable HTTP, approval-gated runs     | Implemented                      | 10 tools, 2 resources, official-client round-trip           |
-| **Reproducible benchmark harness**                                         | Implemented                      | committed baseline with a parity gate                       |
-| DFT, LAMMPS, ML potentials, NPT, slabs, elastic constants                  | **Not implemented**              | see `ROADMAP.md` — never faked                              |
+| Capability                                                             | State                        | Evidence                                                    |
+| ---------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------- |
+| **Stillinger–Weber silicon** — two- and three-body classical potential | Implemented                  | analytic forces vs numerical gradient, lattice scan, NVE    |
+| **Lennard-Jones noble gases** — energy, FIRE relaxation, MD, RDF       | Implemented                  | force-vs-gradient, energy conservation, RDF coordination 12 |
+| **NVE and Langevin NVT** — BAOAB, bit-reproducible thermostat          | Implemented                  | target temperature, equipartition, bit-exact resume         |
+| **Miller-index slabs** — orthogonal cells, low-index planes            | Implemented (subset)         | Si(100)/Si(111) geometry suite; no surface energy claimed   |
+| **Cubic elastic constants** — C11/C12/C44 from energy curvature        | Implemented (classical)      | strain-factor checks, symmetry and Born flags               |
+| **Lattice-metric symmetry** — system, centering, primitive cell        | Implemented (labeled)        | species-preserving centering tests; no space-group claim    |
+| **RO-Crate 1.3 export** — project → JSON-LD crate                      | Implemented                  | descriptor/root tests, SHA-256 over exact files             |
+| **Powder XRD** — structure factor, 99 form factors, multiplicity       | Implemented                  | Si 111/220/311 at 28.44°/47.30°/56.12°, ZnO 002 at 34.42°   |
+| **WebGPU kernel** — WGSL Lennard-Jones single-point energy/forces      | Implemented                  | ΔE 2.83e-6 eV, ΔF 1.93e-7 eV/Å vs f64 CPU                   |
+| **MD checkpoint and restart** — `hcs-sim --resume`                     | Implemented                  | resumed run is bit-identical to a continuous run            |
+| **`.hcsproj` archive** with checksums and path safety                  | Implemented                  | tamper/traversal tests in TS and Python                     |
+| **Desktop app** — Tauri 2, NSIS + MSI                                  | Implemented (unsigned)       | built and launched for v0.3.0 on Windows                    |
+| **Python CLI** (`hcs-materials`), **Node CLI** (`hcs-sim`)             | Implemented                  | 53 Python tests, 12 CLI tests                               |
+| **MCP server** — stdio + loopback Streamable HTTP                      | Implemented                  | 10 tools, official-client round-trip                        |
+| **OPTIMADE 1.3 import** — cached, rate-limited, provenance             | Implemented (Python/desktop) | live COD query, 10 tests                                    |
+| DFT, LAMMPS, ML potentials, uMLIP inference, NPT, full space groups    | **Not implemented**          | adapter boundary documented; never faked                    |
 
 The browser, desktop, CLI and Python editions share schemas, file formats, workflows and
-provenance. They do **not** share every solver: the browser has no Python engines, and the
-Python package does not embed the TypeScript kernels. `docs/engines/engine-registry.md` states
-this explicitly.
+provenance. They do **not** share every solver: the browser has no Python engines, the Python
+package does not embed the TypeScript kernels, and OPTIMADE needs a local connector because
+providers send no CORS headers.
 
 ## Install and run
 
 ### Browser
 
-Open https://hcs-material-research-kit.vercel.app. Nothing is uploaded; computation runs in a
-Web Worker and results stay in your browser.
-
-### Windows desktop
-
-The v0.3.0 release publishes an NSIS installer and an MSI built from this repository. They are
-**unsigned**: Windows SmartScreen will warn, and the release notes say so. Linux and macOS
-bundles are produced by the `desktop` CI workflow, not on this machine.
+Open the live studio. Nothing is uploaded; computation runs in a Web Worker and results stay in
+your browser. Browser storage can be evicted — export an archive for long-term work.
 
 ### From source
 
@@ -69,157 +62,115 @@ bundles are produced by the `desktop` CI workflow, not on this machine.
 # npm 11 is required (npm 10 cannot resolve the Vitest 5 peer graph)
 npm install
 npm run build
-
 npm run dev            # studio at http://localhost:5173
 
-npm test               # 169 TypeScript tests
-npm run test:rust      # 8 Rust kernel tests (the desktop command test is separate)
-npm run test:python    # 53 Python/MCP tests (finds .venv automatically)
-npm run test:e2e       # 10 Playwright acceptance tests
+npm run verify         # format + typecheck + unit + Rust + build + E2E
+npm run verify:full    # the above plus Python
 ```
 
-Desktop development:
-
-```bash
-cd apps/desktop
-npm run dev            # builds the studio, then opens the Tauri window
-npm run build          # NSIS + MSI in src-tauri/target/release/bundle
-```
+Individual gates: `npm test`, `npm run test:rust`, `npm run test:python`, `npm run test:e2e`.
 
 Python package:
 
 ```bash
-python scripts/sync-python-schemas.py
-cd python/hcs_materials
-uv venv && uv pip install -e ".[dev]"
-.venv/Scripts/python.exe -m pytest
+python -m venv python/hcs_materials/.venv
+python/hcs_materials/.venv/bin/pip install -e "python/hcs_materials[dev]"
+python/hcs_materials/.venv/bin/python -m pytest python/hcs_materials/tests
 ```
 
-Simulation CLI:
+### Desktop
 
-```bash
-npm run build:packages
-node packages/cli/dist/index.js inspect tests/fixtures/structures/silicon.cif
-node packages/cli/dist/index.js run --structure ar.json --spec spec.json --out ./run-001
-node packages/cli/dist/index.js run --structure ar.json --spec spec-2.json --out ./run-002 \
-  --resume ./run-001/checkpoint.json
-```
+Tauri 2 bundles are produced by `.github/workflows/desktop.yml`. The v0.3.0 Windows NSIS and MSI
+installers were built and launched locally; they are **unsigned**, so SmartScreen will warn.
+No desktop binary was built in the v0.4.0 workspace.
 
 ## Three real workflows
 
-**1. Silicon with a many-body potential (browser).** Create **Silicon (diamond)**, build a
-2×2×2 supercell (64 atoms — the smallest cell that supports the SW cutoff), open the Workbench
-and run a single-point energy: −4.3365 eV/atom, with the 1985 parameter source in the
-provenance. The 1×1×1 cell is refused with the required supercell size.
+1. **Silicon with a many-body potential.** Create **Silicon (diamond)**, build a 2×2×2 supercell
+   (64 atoms — the smallest cell that supports the SW cutoff), run a single-point energy:
+   −4.3365 eV/atom, with the 1985 parameter source in the provenance. The 1×1×1 cell is refused.
+2. **Liquid argon with a thermostat.** Create fcc argon (108 atoms), choose **NVT — Langevin**,
+   target 300 K, friction 10/ps. The result reports realised temperature, ensemble, friction and
+   the stochastic nature of one trajectory.
+3. **Import, diffract, export.** `hcs-materials optimade search --provider cod --filter 'nelements=2' --limit 3 --out ./imported`
+   writes validated HCS structures with provider, record id and licence. Open one in the studio:
+   the Powder XRD panel shows peaks and exports CSV.
 
-**2. Liquid argon with a thermostat (browser).** Create **Argon (fcc, LJ reference)** (108
-atoms), choose **NVT — Langevin thermostat**, target 300 K, friction 10/ps, and run. The result
-reports the realised mean temperature, the ensemble, the friction and the stochastic nature of
-a single trajectory.
+New in 0.4.0, from the CLI:
 
-**3. Import a real structure and diffract it.** `hcs-materials optimade search --provider cod
---filter 'nelements=2' --limit 3 --out ./imported` writes validated HCS structures with
-provider, record id and licence. Open one in the studio: the Powder XRD panel shows the peak
-list and exports CSV.
-
-Everything stays local. There is no account, no telemetry and no upload endpoint.
+```bash
+hcs-sim slab tests/fixtures/structures/silicon.cif --miller 1,1,1 --layers 2 --vacuum 10 --out si111.cif
+hcs-sim symmetry tests/fixtures/structures/silicon.cif --json
+hcs-sim elastic ar.json --model lj.noble-gases.v1 --json
+hcs-sim rocrate --archive project.hcsproj --out crate
+```
 
 ## Scientific honesty rules enforced in code
 
-- Every result carries a fidelity label, units, model id, parameters, convergence status,
-  limitations and the kernel backend that produced it (`cpu`, `wasm` or `webgpu`).
-- `ResultBundle` cannot be created without `limitations` and `convergence`.
-- An engine is only selectable when it exists in the registry. Planned engines are listed
-  separately with `status: not_implemented` and cannot run.
-- A fidelity level the engine does not declare is rejected (`fidelity_mismatch`).
-- A model the engine does not declare is rejected (`model_not_declared_by_engine`).
-- Unknown elements are refused, never assigned invented parameters.
-- A many-body cutoff is never truncated: a too-small cell is refused with the required
-  supercell size.
-- NPT is rejected: there is a thermostat, but no barostat, so no pressure-controlled claim.
-- CIF space-group symbols are not expanded without explicit symmetry operations; the reader
-  warns instead of silently dropping atoms.
-- A POSCAR without a species line becomes `X1…Xn` with a warning; elements are not guessed.
-- WebGPU results are cross-checked against the f64 CPU kernel before they are shown; provenance
-  records `float32` for the GPU path.
-- XRD refuses elements without published scattering coefficients instead of inventing a form
-  factor.
-- Results never claim laboratory proof, synthesis or certification.
+- Results carry fidelity, units, model id, parameters, convergence, limitations and the backend
+  that produced them (`cpu`, `wasm`, `webgpu`); `ResultBundle` cannot omit limitations.
+- Engines are selectable only when implemented. Planned engines are listed separately and cannot
+  run; uMLIP adapters have a documented boundary, model card requirements and a typed refusal.
+- Unknown elements, undeclared models, truncated many-body cutoffs, non-cubic elastic requests and
+  unsupported slab planes are refused with a reason, never silently approximated.
+- NPT is refused: there is a thermostat but no barostat. Symmetry is metric-only, never a
+  space-group claim. Elastic tensors are finite differences of a classical model.
+- WebGPU results are cross-checked against the f64 CPU kernel before display; provenance records
+  `float32` for the GPU path. `.hcsproj` and RO-Crate files carry integrity digests and reject
+  unsafe paths. No DOI, experimental provenance or laboratory proof is invented.
 
 ## Verification
 
-Current local evidence (Windows 11, Node 22.23, Python 3.14, Rust 1.96, Chrome 144):
+**Executed in the v0.4.0 workspace (Linux container, Node 24.22.1, npm 11.19.1, Rust 1.96):**
 
 ```text
-TypeScript  169 tests passing   vitest run (incl. SW, NVT, XRD, WebGPU, WASM parity)
-Rust          8 tests passing   cargo test -p hcs-compute-core -p hcs-compute-wasm
-Rust          1 test  passing   cargo test in apps/desktop/src-tauri (app_info)
-Python       53 tests passing   pytest (OPTIMADE, MCP stdio + HTTP, archives)
-Playwright   10 tests passing   production bundle, Chrome, WASM/WebGPU backends
-Web build    vite build ok      ~381 kB app + 559 kB three + 236 kB worker + 58 kB wasm
-npm audit    0 vulnerabilities
+npm test              208 tests / 21 files pass
+npm run test:rust       8 tests pass
+npm run test:python    53 tests pass
+npm run fmt:check      clean
 ```
 
-Key scientific checks:
+Raw output and the E2E result are recorded in `docs/plan/evidence/v0.4.0-gates.txt`.
 
-- forces equal the negative numerical energy gradient for both potentials (rel. < 1e-5);
-- Stillinger–Weber silicon: −4.3365 eV/atom at the ideal diamond cell, energy minimum between
-  5.38 Å and 5.50 Å, NVE drift < 1e-3 eV/atom;
-- NVE total-energy drift < 1e-3 eV/atom over 400 steps on a 108-atom argon cell;
-- Langevin NVT reaches the target within 10 % and satisfies equipartition; resume is
-  bit-identical;
-- TypeScript and Rust agree within **1e-10 eV** on a 32-atom reference structure;
-- WebGPU (f32) agrees with TypeScript (f64) within 2.83e-6 eV and 1.93e-7 eV/Å on 108 atoms;
-- XRD: Si 111/220/311 at 28.44°/47.30°/56.12° ±0.05°, diamond-forbidden 200 absent, wurtzite
-  ZnO 002 at 34.42°;
-- 1D heat solver matches the analytic Fourier-mode decay within 5e-4;
-- fcc RDF first peak at `a/√2`, coordination number 12 ± 0.5;
-- silicon diamond density 2.329 g/cm³ and rock-salt NaCl 2.165 g/cm³ within 1.5 %.
+**Last independently verified at v0.3.0 (Windows 11, Node 22, Python 3.14, Chrome 144):** 10/10
+Playwright tests on the production bundle, NSIS + MSI launched, WebGPU adapter present.
+CI links and dates are in `STATUS.md`; they are labelled with the release they belong to.
 
-CI runs five jobs (TypeScript/unit/build + benchmark parity, Node 24 signal, Rust, Python
-3.12/3.13, Playwright) and a `desktop` matrix for Windows/Linux/macOS bundles.
+Key scientific checks: forces equal −∇E (< 1e-5 relative), SW diamond −4.3365 eV/atom, NVE drift
+< 1e-3 eV/atom, NVT within 10 % of target with bit-exact resume, TS↔Rust agreement 1e-10 eV,
+WebGPU↔CPU 2.83e-6 eV, Si XRD ±0.05°, fcc Ar elastic constants C11 3.0156 / C12 1.5078 /
+C44 1.5078 GPa with symmetry and Born checks passing.
 
 ## Repository layout
 
 ```text
-apps/web                 React studio (static, Vite) — local computation only
+apps/web                 React studio (static Vite) — local computation only
 apps/desktop             Tauri 2 shell and bundle configuration
 packages/contracts       Canonical JSON Schemas + Ajv validators
-packages/core            Domain model, IO, kernels (LJ, SW, XRD, MD, relax), jobs, archives
-packages/ui              Design tokens + accessible primitives (hand-written CSS)
-packages/visualization   Three.js structure viewer, accessible SVG plots
-packages/wasm            WASM loader + committed hcs_compute.wasm (+ manifest)
-packages/webgpu          WGSL Lennard-Jones kernel and availability probe
-packages/cli             hcs-sim: local simulation runner (CPU/WASM), reports and records
-crates/compute-core      Rust CPU kernel, parity-tested against the TS reference
-crates/compute-wasm      C-ABI entry points for wasm32-unknown-unknown
+packages/core            Domain model, IO, kernels (LJ, SW, XRD, MD, elastic), symmetry, slabs,
+                         RO-Crate export, jobs, archives
+packages/ui              Design tokens + accessible primitives
+packages/visualization   Three.js viewer, accessible SVG plots
+packages/wasm            WASM loader + committed hcs_compute.wasm
+packages/webgpu          WGSL LJ kernel and availability probe
+packages/cli             hcs-sim: local simulation runner and analysis commands
+crates/compute-core      Rust CPU kernel, parity-tested against TS
 python/hcs_materials     CLI, OPTIMADE client, project archives, MCP server
-schemas/                 Single source of truth for all contracts
-tests/fixtures           Structure fixtures and cross-language reference outputs
-docs/                    Science, architecture, decisions, security, tutorials
+schemas/                 Single source of truth for contracts
+tests/fixtures           Structures and cross-language reference outputs
+docs/                    Science, architecture, decisions, security, tutorials, plans
 ```
 
 ## Status and limits
 
-Read `STATUS.md` for what is done, what is blocked and what comes next, and `ROADMAP.md` for the
-phase gates. Known limitations of this release:
-
-- the atomistic engines are **classical**: Stillinger–Weber silicon and Lennard-Jones noble
-  gases; there is no DFT, no ML potential and no LAMMPS adapter;
-- O(N²) pair loops (O(N·z²) for SW triplets); the UI limits are 20 000 atoms for supercells and
-  5 000 for MD;
-- NVE and Langevin NVT only — **no barostat**, so NPT is refused;
-- WebGPU accelerates single-point energy/force jobs; MD and relaxation stay on WASM/CPU because
-  the reference runner is synchronous;
-- no slab builder and no elastic constants yet (moved to 1.1 with a written reason);
-- the desktop binaries are **unsigned**; Linux/macOS artifacts come from CI;
-- browser storage is IndexedDB + OPFS and can be evicted — export archives;
-- OPTIMADE is available in the Python/desktop editions; the browser cannot call providers
-  directly because they send no CORS headers;
-- MCP HTTP is loopback-only with a bearer token; it is not a remote service;
-- E2E tests cover Chromium only; Firefox/Safari are untested.
+Read `STATUS.md` for evidence and `ROADMAP.md` for gates. Read
+`docs/plan/2026-11-29-v0.4.0-continuation.md` before continuing work. The main limits are:
+classical potentials only, O(N²) kernels, no barostat, GPU limited to single-point jobs,
+metric-only symmetry, unsigned desktop binaries, browser storage that can be evicted, loopback-only
+MCP HTTP, and Chromium-only E2E coverage.
 
 ## License
 
-MIT for the code. Model parameters, third-party engines, datasets and checkpoints carry their
-own licenses and are never bundled blindly. See `docs/engines/engine-registry.md`.
+MIT for the code. Model parameters, third-party engines, datasets and checkpoints carry their own
+licences and are never bundled blindly. See `docs/engines/engine-registry.md`,
+`docs/research/umlip-2026.md` and `CITATION.cff`.

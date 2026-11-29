@@ -16,16 +16,21 @@
 
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 import {
+  analyzeLatticeSymmetry,
   asLennardJonesKernel,
   buildReproducibilityReport,
   cellVolume,
+  computeCubicElasticConstants,
+  createRoCrate,
   densityGPerCm3,
   exportStructure,
   importStructure,
   listEngines,
+  makeSlab,
   PLANNED_ENGINES,
+  readProjectArchive,
   runJob,
   structureHash,
   totalMassAmu,
@@ -77,6 +82,11 @@ Usage:
   hcs-sim engines [--planned]
   hcs-sim run --structure <file> --spec <spec.json> [--out <dir>] [--backend auto|cpu|wasm]
               [--resume <checkpoint.json>]
+  hcs-sim slab <structure-file> --miller h,k,l --layers <n> --vacuum <angstrom>
+              [--out <structure-file>] [--json]
+  hcs-sim symmetry <structure-file> [--json]
+  hcs-sim elastic <structure-file> --model <model-id> [--delta <value>] [--json]
+  hcs-sim rocrate --archive <project.hcsproj> --out <dir> [--json]
 
 Exit codes: 0 success, 2 usage error, 3 validation or run failure.
 
@@ -337,6 +347,181 @@ async function main(argv: string[]): Promise<number> {
         console.log(`wrote ${outDir}`);
       }
       return outcome.job.state === "completed" ? EXIT_OK : EXIT_FAILED;
+    } catch (error) {
+      console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
+      return EXIT_FAILED;
+    }
+  }
+
+  if (command === "slab") {
+    const file = positional[0];
+    const millerText = typeof flags.miller === "string" ? flags.miller : "";
+    const layers = Number(flags.layers);
+    const vacuum = Number(flags.vacuum);
+    if (!file || !millerText || !Number.isInteger(layers) || !(vacuum > 0)) {
+      console.error(
+        "error: slab needs <structure-file> --miller h,k,l --layers <integer> --vacuum <angstrom>",
+      );
+      return EXIT_USAGE;
+    }
+    const miller = millerText.split(",").map((part) => Number(part.trim()));
+    if (
+      miller.length !== 3 ||
+      miller.some((value) => !Number.isInteger(value)) ||
+      miller.every((value) => value === 0)
+    ) {
+      console.error("error: --miller must be three integers, not all zero (e.g. 1,1,1)");
+      return EXIT_USAGE;
+    }
+    try {
+      const slab = makeSlab(readStructure(file), {
+        miller: miller as [number, number, number],
+        layers,
+        vacuum,
+      });
+      const outFile = typeof flags.out === "string" ? flags.out : null;
+      if (outFile) {
+        const extension = basename(outFile).split(".").pop()?.toLowerCase();
+        const format =
+          extension === "cif"
+            ? "cif"
+            : extension === "poscar"
+              ? "poscar"
+              : extension === "xyz"
+                ? "xyz"
+                : "hcs-json";
+        writeFileSync(outFile, exportStructure(slab, format), "utf8");
+      }
+      const payload = {
+        structure_id: slab.structure_id,
+        atoms: slab.sites.length,
+        pbc: slab.pbc,
+        validation: slab.validation,
+        source: slab.source,
+        written: outFile,
+      };
+      if (json) console.log(JSON.stringify(payload, null, 2));
+      else {
+        console.log(`slab ${miller.join(",")}: ${payload.atoms} atoms, pbc ${slab.pbc.join("/")}`);
+        if (outFile) console.log(`wrote ${outFile}`);
+      }
+      return slab.validation?.status === "invalid" ? EXIT_FAILED : EXIT_OK;
+    } catch (error) {
+      console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
+      return EXIT_FAILED;
+    }
+  }
+
+  if (command === "symmetry") {
+    const file = positional[0];
+    if (!file) {
+      console.error("error: symmetry needs a structure file");
+      return EXIT_USAGE;
+    }
+    try {
+      const report = analyzeLatticeSymmetry(readStructure(file));
+      if (json) {
+        console.log(
+          JSON.stringify(
+            {
+              ...report,
+              primitiveCell: {
+                structure_id: report.primitiveCell.structure_id,
+                sites: report.primitiveCell.sites.length,
+              },
+            },
+            null,
+            2,
+          ),
+        );
+      } else {
+        console.log(`system:    ${report.crystalSystem} (${report.method})`);
+        console.log(`centering: ${report.centeringCandidates.join(", ")}`);
+        console.log(
+          `volume:    ${report.conventionalVolumeAngstrom3.toFixed(4)} -> ${report.reducedVolumeAngstrom3.toFixed(4)} Å³`,
+        );
+        for (const limitation of report.limitations) console.log(`  note: ${limitation}`);
+      }
+      return EXIT_OK;
+    } catch (error) {
+      console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
+      return EXIT_FAILED;
+    }
+  }
+
+  if (command === "elastic") {
+    const file = positional[0];
+    const modelId = typeof flags.model === "string" ? flags.model : "";
+    if (!file || !modelId) {
+      console.error("error: elastic needs <structure-file> --model <model-id> [--delta <value>]");
+      return EXIT_USAGE;
+    }
+    try {
+      const delta = flags.delta === undefined ? undefined : Number(flags.delta);
+      const result = computeCubicElasticConstants(readStructure(file), {
+        modelId,
+        ...(delta === undefined ? {} : { delta }),
+      });
+      if (json) console.log(JSON.stringify(result, null, 2));
+      else {
+        console.log(
+          `C11 ${result.c11GPa.toFixed(3)} GPa  C12 ${result.c12GPa.toFixed(3)} GPa  C44 ${result.c44GPa.toFixed(3)} GPa`,
+        );
+        console.log(
+          `K ${result.bulkModulusGPa.toFixed(3)} GPa  symmetry ${result.validation.symmetry}  bornStable ${result.validation.bornStable}`,
+        );
+        for (const limitation of result.limitations) console.log(`  note: ${limitation}`);
+      }
+      return EXIT_OK;
+    } catch (error) {
+      console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
+      return EXIT_FAILED;
+    }
+  }
+
+  if (command === "rocrate") {
+    const archive = typeof flags.archive === "string" ? flags.archive : "";
+    const outDir = typeof flags.out === "string" ? flags.out : "";
+    if (!archive || !outDir) {
+      console.error("error: rocrate needs --archive <project.hcsproj> --out <dir>");
+      return EXIT_USAGE;
+    }
+    try {
+      const archiveData = readProjectArchive(new Uint8Array(readFileSync(archive)));
+      const crate = createRoCrate({
+        project: archiveData.project,
+        structures: archiveData.structures,
+        jobs: archiveData.jobs.map((entry) => ({
+          spec: entry.spec,
+          job: entry.job,
+          ...(entry.result ? { result: entry.result } : {}),
+          ...(entry.provenance ? { provenance: entry.provenance } : {}),
+        })),
+        reports: archiveData.reports,
+      });
+      const root = resolve(outDir);
+      mkdirSync(root, { recursive: true });
+      for (const [name, content] of Object.entries(crate.files)) {
+        const target = resolve(root, name);
+        if (target !== root && !target.startsWith(`${root}${sep}`)) {
+          throw new Error(`Refusing to write outside ${root}: ${name}`);
+        }
+        mkdirSync(resolve(target, ".."), { recursive: true });
+        writeFileSync(target, content, "utf8");
+      }
+      const payload = {
+        files: Object.keys(crate.files),
+        warnings: crate.warnings,
+        archive_checksums_verified: archiveData.checksumsVerified,
+        archive_warnings: archiveData.warnings,
+        out: root,
+      };
+      if (json) console.log(JSON.stringify(payload, null, 2));
+      else {
+        console.log(`wrote ${Object.keys(crate.files).length} files to ${root}`);
+        for (const warning of payload.warnings) console.log(`  warning: ${warning}`);
+      }
+      return EXIT_OK;
     } catch (error) {
       console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
       return EXIT_FAILED;

@@ -25,42 +25,43 @@ because code exists. See `STATUS.md` for the current state.
 
 ## Phase 2 — Schemas, structure studio, project format
 
-| Task                                         | State           | Evidence                                 |
-| -------------------------------------------- | --------------- | ---------------------------------------- |
-| JSON Schema contracts + bindings             | Done            | `schemas/`, Ajv, jsonschema              |
-| CIF/POSCAR/XYZ/extXYZ IO                     | Done (subsets)  | round-trip tests, symop expansion test   |
-| Lattice construction, supercells, validation | Done            | `build.ts`, `structure.ts` tests         |
-| 3D viewer with selection, cell, bonds        | Done            | `packages/visualization`                 |
-| `.hcsproj` parser/writer + checksums         | Done            | TS + Python tests                        |
-| Miller-index slab builder                    | **Not started** | moved to 1.1; no partial builder shipped |
-| Lattice-metric symmetry report               | **Not started** | full space-group detection needs spglib  |
+| Task                                         | State          | Evidence                                                    |
+| -------------------------------------------- | -------------- | ----------------------------------------------------------- |
+| JSON Schema contracts + bindings             | Done           | `schemas/`, Ajv, jsonschema                                 |
+| CIF/POSCAR/XYZ/extXYZ IO                     | Done (subsets) | round-trip tests, symop expansion test                      |
+| Lattice construction, supercells, validation | Done           | `build.ts`, `structure.ts` tests                            |
+| 3D viewer with selection, cell, bonds        | Done           | `packages/visualization`                                    |
+| `.hcsproj` parser/writer + checksums         | Done           | TS + Python tests                                           |
+| Miller-index slab builder                    | Done (subset)  | `makeSlab`: orthogonal cells, low-index planes, slab tests  |
+| Lattice-metric symmetry report               | Done (labeled) | `analyzeLatticeSymmetry`; metric only, no space-group claim |
 
 ## Phase 3 — Compute core, browser WASM, GPU
 
-| Task                              | State                    | Evidence                                     |
-| --------------------------------- | ------------------------ | -------------------------------------------- |
-| CPU reference kernels             | Done                     | TS + Rust, parity 1e-10                      |
-| Lennard-Jones workflow            | Done                     | energy/relax/NVE/NVT/RDF tests               |
-| Stillinger–Weber silicon          | Done                     | analytic forces, lattice scan, NVE, 13 tests |
-| Langevin NVT thermostat           | Done                     | target T, equipartition, bit-exact resume    |
-| Analytic PDE verification         | Done                     | 1D heat equation                             |
-| Jobs, progress, cancel            | Done                     | state machine, worker, hard cancel           |
-| WASM compilation of the Rust core | Done                     | 13 parity tests, in-browser cross-check      |
-| WebGPU energy/force kernel        | Done (single-point jobs) | ΔE 2.83e-6 eV vs CPU, E2E backend assertion  |
-| WebGPU MD/relax                   | **Not started**          | requires an async job runner                 |
-| Native wgpu/Vulkan path           | **Not started**          | crate is CPU-only                            |
+| Task                              | State                    | Evidence                                                      |
+| --------------------------------- | ------------------------ | ------------------------------------------------------------- |
+| CPU reference kernels             | Done                     | TS + Rust, parity 1e-10                                       |
+| Lennard-Jones workflow            | Done                     | energy/relax/NVE/NVT/RDF tests                                |
+| Stillinger–Weber silicon          | Done                     | analytic forces, lattice scan, NVE, 13 tests                  |
+| Langevin NVT thermostat           | Done                     | target T, equipartition, bit-exact resume                     |
+| Analytic PDE verification         | Done                     | 1D heat equation                                              |
+| Jobs, progress, cancel            | Done                     | state machine, worker, hard cancel                            |
+| WASM compilation of the Rust core | Done                     | 13 parity tests, in-browser cross-check                       |
+| WebGPU energy/force kernel        | Done (single-point jobs) | ΔE 2.83e-6 eV vs CPU, E2E backend assertion                   |
+| Cubic elastic constants           | Done (classical)         | `computeCubicElasticConstants`, 6 tests, strain-factor checks |
+| WebGPU MD/relax                   | **Not started**          | requires an async job runner                                  |
+| Native wgpu/Vulkan path           | **Not started**          | crate is CPU-only                                             |
 
 ## Phase 4 — Python package, CLI, external engines
 
-| Task                                | State           | Evidence                                     |
-| ----------------------------------- | --------------- | -------------------------------------------- |
-| `hcs_materials` package + CLI       | Done (subset)   | 53 tests                                     |
-| OPTIMADE 1.3 import                 | Done            | live COD query, CLI + MCP, cache/rate limit  |
-| ASE bridge                          | **Not started** |                                              |
-| LAMMPS adapter                      | **Not started** |                                              |
-| MACE / MatterSim / MatGL adapters   | **Not started** | adapter boundary + model card required first |
-| CP2K / Quantum ESPRESSO preparation | **Not started** |                                              |
-| Engine installer/manager            | **Not started** |                                              |
+| Task                                | State           | Evidence                                              |
+| ----------------------------------- | --------------- | ----------------------------------------------------- |
+| `hcs_materials` package + CLI       | Done (subset)   | 53 tests                                              |
+| OPTIMADE 1.3 import                 | Done            | live COD query, CLI + MCP, cache/rate limit           |
+| ASE bridge                          | **Not started** |                                                       |
+| LAMMPS adapter                      | **Not started** |                                                       |
+| MACE / MatterSim / MatGL adapters   | Boundary only   | `docs/engines/umlip-adapter.md`; no inference shipped |
+| CP2K / Quantum ESPRESSO preparation | **Not started** |                                                       |
+| Engine installer/manager            | **Not started** |                                                       |
 
 ## Phase 5 — Databases and materials informatics
 
@@ -87,17 +88,20 @@ Discovery page by design — it would be a fake surface.
 
 ## Phase 8 — Polish, documentation, packaging, launch
 
-| Task                    | State                   | Evidence                                        |
-| ----------------------- | ----------------------- | ----------------------------------------------- |
-| Documentation set       | Done for this slice     | `README.md`, `docs/`                            |
-| Windows installers      | Done (unsigned)         | NSIS + MSI built and launched                   |
-| Linux/macOS installers  | CI matrix               | `.github/workflows/desktop.yml`                 |
-| PyPI/npm publication    | Dry run + workflows     | no tokens; names verified free                  |
-| GitHub repository + CI  | Done                    | public repo, green runs linked in `STATUS.md`   |
-| Vercel project + config | See deployment evidence | linked `hcsmediacorp/hcs-material-research-kit` |
-| Security/license audit  | Partial                 | `SECURITY.md`, engine notes                     |
+| Task                    | State                   | Evidence                                            |
+| ----------------------- | ----------------------- | --------------------------------------------------- |
+| Documentation set       | Done for this slice     | `README.md`, `docs/`                                |
+| Windows installers      | Done (unsigned)         | NSIS + MSI built and launched                       |
+| Linux/macOS installers  | CI matrix               | `.github/workflows/desktop.yml`                     |
+| PyPI/npm publication    | Dry run + workflows     | no tokens; names verified free                      |
+| GitHub repository + CI  | Done                    | public repo, green runs linked in `STATUS.md`       |
+| Vercel project + config | See deployment evidence | linked `hcsmediacorp/hcs-material-research-kit`     |
+| RO-Crate 1.3 export     | Done (unvalidated)      | `createRoCrate`, 7 tests; no external validator run |
+| Security/license audit  | Partial                 | `SECURITY.md`, engine notes                         |
 
 ## Phase 9 — Advanced research expansion
 
 Not started, and intentionally gated behind a stable release. Candidates: full space-group
-detection, phonons, elastic constants, RO-Crate export, uMLIP adapters, NPT barostat.
+detection (spglib), phonons, non-cubic/higher-fidelity elastic tensors, validation of the
+RO-Crate output with an external validator, real uMLIP adapters (boundary documented only),
+NPT barostat. The v0.4.0 items that closed are listed in their phases above.
