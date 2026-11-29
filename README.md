@@ -10,13 +10,13 @@ reproducible research record with provenance.
 **Release:** https://github.com/timfromhcs/hcs-material-research-kit/releases/tag/v0.4.0 (`b8e8186`)
 **Live studio:** https://hcs-material-research-kit.vercel.app — serves the **v0.3.0** build; v0.4.0 is not deployed yet.
 
-| Gate           | Evidence             | Scope                                         |
-| -------------- | -------------------- | --------------------------------------------- |
-| TypeScript     | 208 tests / 21 files | local, v0.4.0                                 |
-| Rust           | 8 tests              | local, Rust 1.96, v0.4.0                      |
-| Python/MCP     | 53 tests             | local, Python 3.13, v0.4.0                    |
-| Playwright E2E | 10 tests             | last verified on the v0.3.0 production bundle |
-| CI             | see `STATUS.md`      | last executed runs are labelled v0.3.0        |
+| Gate           | Evidence             | Scope                                       |
+| -------------- | -------------------- | ------------------------------------------- |
+| TypeScript     | 208 tests / 21 files | local, v0.4.0                               |
+| Rust           | 8 tests              | local, Rust 1.96, v0.4.0                    |
+| Python/MCP     | 53 tests             | local, Python 3.13, v0.4.0                  |
+| Playwright E2E | 10 tests             | v0.4.0 production bundle, headless Chromium |
+| CI             | see `STATUS.md`      | last executed runs are labelled v0.3.0      |
 
 ---
 
