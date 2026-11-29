@@ -7,6 +7,7 @@ reproducible research record with provenance.
 > Made with love by **hcsmedia** and **timfromhcs**.
 
 **Repository:** https://github.com/timfromhcs/hcs-material-research-kit
+**Release:** https://github.com/timfromhcs/hcs-material-research-kit/releases/tag/v0.4.0 (`b8e8186`)
 **Live studio:** https://hcs-material-research-kit.vercel.app — serves the **v0.3.0** build; v0.4.0 is not deployed yet.
 
 | Gate           | Evidence             | Scope                                         |

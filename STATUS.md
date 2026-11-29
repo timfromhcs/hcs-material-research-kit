@@ -1,7 +1,7 @@
 # Current Status
 
 **Date:** 2026-11-29
-**Branch:** `kilo/focused-port-yj3` (release commit created from `main` at `ceaa09a`; merge to `main` recorded at the end of this document)
+**Branch:** `main` — release commit `b8e8186`, fast-forwarded from `kilo/focused-port-yj3` (based on `ceaa09a`) and pushed to `origin/main`.
 **Repository:** https://github.com/timfromhcs/hcs-material-research-kit
 **Version:** 0.4.0 "Geometry & FAIR" — closes the two items v0.3.0 explicitly deferred.
 
@@ -143,10 +143,9 @@
 
 1. No registry tokens: PyPI/npm publication remains a dry run plus tag-gated workflows.
 2. Desktop code signing needs certificates unavailable here.
-3. No verified GitHub push credentials in this workspace (`gh auth status` reports an invalid
-   token); the merge to `main` is therefore local until credentials are supplied.
-4. Vercel deployment depends on the account's 24 h deployment window; v0.4.0 is not deployed.
-5. External scientific engines require licensed installations and isolated environments.
+3. Vercel deployment depends on the account's 24 h deployment window; v0.4.0 is not deployed.
+4. External scientific engines require licensed installations and isolated environments.
+5. No external RO-Crate validator was run; no uMLIP model was evaluated.
 
 ## Next concrete tasks
 
@@ -156,8 +155,14 @@
 4. Implement one real native uMLIP adapter only after model-card/license review and tests.
 5. WebGPU MD/relax via an async job runner; NPT with a validated barostat.
 
-## Deployment evidence
+## Release, merge and deployment evidence
 
+- Release commit `b8e8186` was created on `kilo/focused-port-yj3` from `ceaa09a`, fast-forwarded
+  into `main`, and pushed to `origin/main` (`ceaa09a..b8e8186`).
+- Tag `v0.4.0` was created and pushed; the GitHub release is
+  https://github.com/timfromhcs/hcs-material-research-kit/releases/tag/v0.4.0
+  (published 2026-11-29T18:14:51Z). The tag points at the verified release commit; a
+  documentation-only correction commit may follow on `main` without moving the tag.
 - v0.3.0 production URL https://hcs-material-research-kit.vercel.app served the 2026-11-04 build
   and passed the 10-test Playwright smoke suite; its release is tagged `v0.3.0`.
 - v0.4.0 has **no deployment evidence** in this workspace. Do not treat the v0.3.0 URL as a
